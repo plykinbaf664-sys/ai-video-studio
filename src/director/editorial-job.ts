@@ -5,6 +5,8 @@ import {auditCaptionTimeline} from './speech-integrity.ts';
 import {auditSpeechPacing} from './pacing.ts';
 import {activeVisual,validateVisualPlan} from './visual-plan.ts';
 import type {VisualPlan} from './visual-plan.ts';
+import {compileSpeechAccents} from './speech-accents.ts';
+import type {SpeechAccentSpec} from './speech-accents.ts';
 
 export type SceneKind='speaker'|'quote'|'split'|'comparison'|'full';
 export type Rect={x:number;y:number;width:number;height:number};
@@ -28,6 +30,7 @@ export type EditorialJob={
  music:{assetId:string;sourceStartSeconds:number;targetDbFS:number;fadeInSeconds:number;fadeOutSeconds:number};
  color:Record<string,unknown>;
  visualPlan?:VisualPlan;
+ speechAccents?:SpeechAccentSpec[];
  visualUnderstanding?:{runId:string;analysisSha256:string;sourceSha256:string;segments:{from:number;until:number;unitId:string;frameIds:string[];confidence:number;protectedRects:Rect[]}[]};
 };
 const check=(ok:unknown,message:string)=>{if(!ok)throw new Error(`Editorial job: ${message}`);};
@@ -76,6 +79,7 @@ export const compileEditorialJob=(job:EditorialJob,preset:EditorialPreset,prior:
  validateTranscriptCuts(transcript,plan);const timeline=compileTimeline(plan);
  const outputCaptions=timeline.clips.flatMap(c=>captionsForClip(transcript.captions,c,30).map(w=>sourceWordToOutput(w,c,30)));
  const audit=auditCaptionTimeline(plan,transcript,outputCaptions);
+ const speechAccents=compileSpeechAccents(job.speechAccents,audit.provenance);
  if(job.pacing)check(auditSpeechPacing(outputCaptions,job.pacing.maximumGapMs).status==='passed','speech pause exceeds the job pacing policy');
  check(audit.boundaries.every(b=>b.status==='passed'),'cut risks truncating speech');
  if(job.visualUnderstanding){
@@ -115,7 +119,7 @@ export const compileEditorialJob=(job:EditorialJob,preset:EditorialPreset,prior:
   if(job.visualUnderstanding)check(v.zoom===1||framing,'visual analysis cannot add an unapproved zoom');
   for(const face of protectedSourceRects(job,f))check(image.x+face.x*image.scale>=v.x-.01&&image.x+(face.x+face.width)*image.scale<=v.x+v.width+.01&&image.y+face.y*image.scale>=v.y-.01&&image.y+(face.y+face.height)*image.scale<=v.y+v.height+.01,'viewport crops protected face/gesture/object');
  }
- return {job,preset,plan,transcript,timeline,outputCaptions,scenes,...audit};
+ return {job,preset,plan,transcript,timeline,outputCaptions,scenes,speechAccents,...audit};
 };
 export type CompiledEditorialJob=ReturnType<typeof compileEditorialJob>;
 export const editorialCues=(captions:Caption[],preset:EditorialPreset,durationMs:number)=>{

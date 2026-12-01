@@ -33,7 +33,8 @@ export const buildDirectorRequest = async ({runId, jobId = 'dry-irony-tight', br
     policy:{maximumGapMs:Math.min(ctx.job.pacing?.maximumGapMs ?? 600, 600), minimumQuoteHoldFrames:24},visualAssets:(await visualLibrary()).filter(a=>a.visual.styles.includes(ctx.preset.id)).map(visualSnapshot)};
   const sourceFiles = [ctx.jobFile,ctx.presetFile,ctx.job.transcriptFile,'assets/catalog.json','brandbooks/catalog.json','reference-library/catalog.json',
     'instructions/editing/director.md','instructions/editing/director-system.md','instructions/editing/sound-editor.md','instructions/editing/visual-designer.md','instructions/editing/qc-reviewer.md',
-    'docs/PACING_POLICY.md','contracts/director-response.schema.json','src/director/semantic-director.ts','src/director/editorial-job.ts','src/director/timeline.ts',
+    'docs/PACING_POLICY.md','contracts/director-response.schema.json','src/director/semantic-director.ts','src/director/editorial-job.ts','src/director/speech-accents.ts','src/director/timeline.ts',
+    'src/design/scenes/KineticSpeechCaption.tsx',
     'scripts/lib/director-workflow.mjs','scripts/prepare-director-evidence.py','scripts/lib/editorial-job.mjs','src/director/provider.ts'];
   sourceFiles.push('scripts/lib/qwen-config.mjs','scripts/lib/qwen-provider.mjs','scripts/lib/qwen-workflow.mjs');
   sourceFiles.push('src/director/visual-plan.ts','src/design/scenes/VisualComponents.tsx','scripts/lib/visual-library.mjs');

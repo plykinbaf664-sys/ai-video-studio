@@ -4,6 +4,7 @@
 
 | Задача | Основной документ | Реестр / реализация / доказательства |
 | --- | --- | --- |
+| Новое направление Semantic Motion / kinetic words | [SEMANTIC_MOTION_VNEXT.md](SEMANTIC_MOTION_VNEXT.md) | [.agent/plans/0020-semantic-motion.md](../.agent/plans/0020-semantic-motion.md), src/director/speech-accents.ts, src/design/scenes/KineticSpeechCaption.tsx, tests/speech-accents.test.mjs |
 | Текущий проход: лицо ведущего, чистые фото | [PRESENTER_FRAMING.md](PRESENTER_FRAMING.md) | [.agent/plans/0019-presenter-and-clean-photos.md](../.agent/plans/0019-presenter-and-clean-photos.md), edits/context-domestic-003.json, scripts/prepare-presenter-accents.mjs, artifacts/jobs/context-domestic-003/ |
 | Продукт, архитектура, потоки | [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md), [ARCHITECTURE.md](ARCHITECTURE.md), [SYSTEM_MAP.md](SYSTEM_MAP.md) | src/index.ts → src/Root.tsx; команды package.json |
 | Правила разработчика и монтажных ролей | [AGENT_WORK_STYLE.md](AGENT_WORK_STYLE.md), [контракты ролей](../instructions/editing/README.md) | AGENTS.md управляет разработчиком; instructions/editing/ — решениями монтажных ролей |

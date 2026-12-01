@@ -1,0 +1,28 @@
+name: Code and editing invariants
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Types and lint
+        run: npm run lint
+      - name: Kinetic speech tests available from clean checkout
+        run: node --test tests/speech-accents.test.mjs
+      - name: New context paths exist in checkout
+        run: test -f docs/SEMANTIC_MOTION_VNEXT.md && test -f .agent/plans/0020-semantic-motion.md
+      # Full npm test requires untracked public/generated/* and .venv-transcribe.
+      # Full context:check requires archives/personal-design-kit-v1 in local workspace.
+      # Those local-only suites remain mandatory workstation release gates.
+      # Do not mark the entire suite as CI-passed.

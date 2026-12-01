@@ -26,6 +26,7 @@ export type DirectorTreatment = {
   scenes: {id: string; kind: SceneKind; anchor: DirectorAnchor; purpose: string; evidence: WordRange; reference: Omit<ReferenceBeat, 'technique'>; quotes: WordRange[]}[];
   productionNeeds: {capability: string; reason: string; evidence: WordRange; fallbackSceneId: string}[];
   selfReview: {risk: string; mitigation: string}[];
+  speechAccents?:{id:string;mode:'hero'|'emphasis';evidence:WordRange;reason:string}[];
   visuals?:{domain:VisualPlan['domain'];restraint:string;policy?:VisualPlan['policy'];beats:{id:string;unitId:string;assetId:string;intent:VisualBeat['intent'];layout:VisualBeat['layout'];evidence:WordRange;why:string;nodes?:{id:string;label:string;role:'editorial-explanation'|'quote-reprise';evidence:WordRange}[];edges?:{from:string;to:string}[];presentation?:VisualBeat['presentation'];subject?:VisualBeat['subject'];seriesId?:string}[]};
 };
 export type DirectorResponse = {
@@ -120,6 +121,11 @@ export const compileDirectorResponse = (
       cuts: selected.map(unit => ({id: unit.id, start: unit.sourceStartFrame / 30, end: unit.sourceEndFrame / 30, purpose: treatment.beats.find(b => b.unitIds.includes(unit.id))!.intent})),
       scenes: scenes.map(({from, kind, purpose, reference, quotes}) => ({from, kind, purpose, reference, quotes})),
       pacing: {maximumGapMs: context.policy.maximumGapMs, policy: 'Natural speech; director cannot pad duration or override protected audio.'},
+      // Never reuse prior accents after edits: re-anchor each one to retained source words.
+      speechAccents: treatment.speechAccents?.map(accent=>{
+        const words=requireRetainedRange(accent.evidence);
+        return {id:accent.id,mode:accent.mode,reason:accent.reason,sourceStartMs:words[0].sourceStartMs,sourceEndMs:words[words.length-1].sourceEndMs};
+      }),
     };
     // Never inherit old absolute output coordinates when source units are reordered.
     delete job.visualPlan;
@@ -160,7 +166,7 @@ export const compileDirectorResponse = (
       status: 'plan-validated-media-unreviewed' as const};
   });
   // Titles, explanations, labels or colour changes do not establish a different treatment.
-  const signature = (c: typeof candidates[number]) => JSON.stringify({cuts: c.job.cuts.map(u => [u.start, u.end]), scenes: c.job.scenes.map(s => [s.kind, s.quotes]),visuals:c.job.visualPlan?.beats.map(b=>[b.assetId,b.intent,b.from,b.until,b.nodes,b.edges])});
+  const signature = (c: typeof candidates[number]) => JSON.stringify({cuts: c.job.cuts.map(u => [u.start, u.end]), scenes: c.job.scenes.map(s => [s.kind, s.quotes]),visuals:c.job.visualPlan?.beats.map(b=>[b.assetId,b.intent,b.from,b.until,b.nodes,b.edges]),speechAccents:c.job.speechAccents});
   requireValue(signature(candidates[0]) !== signature(candidates[1]), 'treatments have identical editing direction');
   requireValue(candidates.some(c => c.treatment.id === response.recommendation.treatmentId), 'unknown recommended treatment');
   return {status: 'plan-validated-media-unreviewed' as const, candidates, recommendation: response.recommendation};

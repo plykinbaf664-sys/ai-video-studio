@@ -7,6 +7,8 @@ import {compileEditorialJob,editorialCues,jobImage,jobViewport,protectedSourceRe
 import {activeVisual,photoProtectedRects} from '../../director/visual-plan';
 import {ContextVisual} from './VisualComponents';
 import {SignalInfographics} from './SignalInfographics';
+import {KineticSpeechCaption} from './KineticSpeechCaption';
+import {activeSpeechAccent} from '../../director/speech-accents';
 import type {CompiledEditorialJob} from '../../director/editorial-job';
 
 export type EditorialStoryProps={jobId:string;edit:CompiledEditorialJob|null};
@@ -39,8 +41,12 @@ export const EditorialStory:React.FC<EditorialStoryProps>=({edit})=>{
  const signal=p.id==='signal-dynamic';
  const visual=activeVisual(edit.job.visualPlan,frame),contextual=Boolean(edit.job.visualPlan);
  const ms=frame*1000/30,group=editorialCues(edit.outputCaptions,p,edit.timeline.durationInFrames*1000/30).find(c=>ms>=c.startMs&&ms<c.endMs);
- const words=scene.kind==='full'?group?.words.filter(w=>w.startMs<=ms):group?.words;
- const cue=group&&words?.length?{text:words.map(w=>w.text.trim()).join(' '),from:Math.ceil((scene.kind==='full'?words[words.length-1].startMs:group.startMs)*30/1000)}:null;
+ const activeAccent=activeSpeechAccent(edit.speechAccents,frame);
+ const originalWords=scene.kind==='full'?group?.words.filter(w=>w.startMs<=ms):group?.words;
+ // Hero text replaces its source words in the current caption; never render both.
+ const belongs=(w:{startMs:number;endMs:number},a:typeof activeAccent)=>Boolean(a?.tokens.some(t=>t.startMs===w.startMs&&t.endMs===w.endMs));
+ const words=edit.speechAccents.length?originalWords?.filter(w=>activeAccent?.mode==='hero'?belongs(w,activeAccent)&&w.startMs<=ms:!edit.speechAccents.some(a=>a.mode==='hero'&&belongs(w,a))&&w.startMs<=ms):originalWords;
+ const cue=group&&words?.length?{text:words.map(w=>w.text.trim()).join(' '),from:Math.ceil((edit.speechAccents.length?words[0].startMs:scene.kind==='full'?words[words.length-1].startMs:group.startMs)*30/1000)}:null;
  if(scene.kind==='comparison'&&cue)throw new Error('Comparison would duplicate active speech');
  const image=jobImage(edit.job,frame),shadeEnd=image.y+edit.job.source.face.y*image.scale-8;
  return <AbsoluteFill ref={root} data-editorial-job={edit.job.id} data-scene={scene.kind} style={{background:p.palette.paper,overflow:'hidden'}}>
@@ -50,7 +56,9 @@ export const EditorialStory:React.FC<EditorialStoryProps>=({edit})=>{
   {scene.kind==='split'&&!signal&&!contextual&&<SplitEnumerationScene edit={edit} scene={scene}/>}
   {scene.kind==='comparison'&&<ComparisonScene edit={edit} scene={scene}/>}
   {visual&&<ContextVisual beat={visual} asset={edit.job.visualPlan!.assets.find(a=>a.id===visual.assetId)!} preset={p}/>}
-  {cue&&<SpokenQuoteScene text={cue.text} preset={p} x={p.safe.x} y={visual?.layout==='cutaway'?1400:visual?.presentation==='family-photo'?660:visual?.layout==='upper-panel'?590:signal?(scene.kind==='full'?150:scene.kind==='split'?570:330):scene.kind==='quote'?1390:scene.kind==='split'?510:150} width={p.safe.width} size={scene.kind==='quote'?p.typography.quote:scene.kind==='full'?p.typography.hero:p.typography.body} color={visual?.layout==='cutaway'?'#F6F3EC':signal?p.palette.ink:scene.kind==='full'?p.palette.paper:undefined} from={cue.from} role="speech"/ >}
+  {cue&&(edit.speechAccents.length
+   ?<KineticSpeechCaption words={words!} preset={p} x={p.safe.x} y={visual?.layout==='cutaway'?1400:visual?.presentation==='family-photo'?660:visual?.layout==='upper-panel'?590:signal?(scene.kind==='full'?150:scene.kind==='split'?570:330):scene.kind==='quote'?1390:scene.kind==='split'?510:150} width={p.safe.width} size={scene.kind==='quote'?p.typography.quote:scene.kind==='full'?p.typography.hero:p.typography.body} color={visual?.layout==='cutaway'?'#F6F3EC':signal?p.palette.ink:scene.kind==='full'?p.palette.paper:p.palette.ink} from={cue.from} accent={activeAccent}/>
+   :<SpokenQuoteScene text={cue.text} preset={p} x={p.safe.x} y={visual?.layout==='cutaway'?1400:visual?.presentation==='family-photo'?660:visual?.layout==='upper-panel'?590:signal?(scene.kind==='full'?150:scene.kind==='split'?570:330):scene.kind==='quote'?1390:scene.kind==='split'?510:150} width={p.safe.width} size={scene.kind==='quote'?p.typography.quote:scene.kind==='full'?p.typography.hero:p.typography.body} color={visual?.layout==='cutaway'?'#F6F3EC':signal?p.palette.ink:scene.kind==='full'?p.palette.paper:undefined} from={cue.from} role="speech"/ >)}
   <Audio name="Original unmodified speech + one constant-gain bed" src={staticFile(`generated/jobs/${edit.job.id}/continuous.mix.wav`)}/>
  </AbsoluteFill>;
 };

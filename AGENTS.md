@@ -4,6 +4,7 @@
 
 ## Навигация
 Не читай весь комплект каждый раз. Сначала этот файл, затем документы по задаче.
+- Текущее новое направление и границы: docs/SEMANTIC_MOTION_VNEXT.md и .agent/plans/0020-semantic-motion.md. Не обещать universal 3D до M3/MP4 QC.
 - Карта поиска и правила регистрации дополнений: [docs/CONTEXT_INDEX.md](docs/CONTEXT_INDEX.md).
 - Продукт и текущие границы: docs/PROJECT_CONTEXT.md.
 - Реальная архитектура и файлы: docs/ARCHITECTURE.md; потоки: docs/SYSTEM_MAP.md.
