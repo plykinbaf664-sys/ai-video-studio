@@ -464,6 +464,21 @@
             }
           }
         },
+        "speechAccents": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "mode", "evidence", "reason"],
+            "properties": {
+              "id": {"$ref": "#/$defs/id"},
+              "mode": {"enum": ["hero", "emphasis"]},
+              "evidence": {"$ref": "#/$defs/range"},
+              "reason": {"$ref": "#/$defs/text"}
+            }
+          }
+        },
         "visuals": {
           "type": "object",
           "additionalProperties": false,
