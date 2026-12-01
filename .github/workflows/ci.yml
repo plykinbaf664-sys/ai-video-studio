@@ -1,0 +1,24 @@
+name: Code and editing invariants
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Types and lint
+        run: npm run lint
+      - name: Speech and timeline regressions
+        run: npm test
+      - name: Project context contracts
+        run: npm run context:check
