@@ -14,6 +14,8 @@ Do not impose an effect cadence or stretch the result to a nominal duration. Cut
 
 Keep the current visual grammar, crop/face region, source-specific color and music settings. Music is a continuous quiet background at one gain, without phrase ducking, pause boosts or dramatic stops. No new asset paths, URLs, code, fonts or unlicensed reuse of reference footage. References supply techniques, not footage or factual claims.
 
+Optional `treatment.speechAccents` is an executable kinetic-subtitle instruction, not a quote generator. Add at most a few accents where a genuine spoken word carries the hook, contradiction or payoff. Each accent declares id, hero/emphasis mode, exact retained WordRange and concrete editorial reason. A hero is max 3 source words/1.8 s; emphasis max 6/2.8 s. The system will reject cut, overlapping or cross-clip accents, and it will replace ordinary current subtitles during a hero. Avoid an accent on every phrase: visual hierarchy needs ordinary passages too. Do not invent text or paraphrase the source.
+
 If a needed diagram, 3D scene, icon, B-roll, automatic color or face tracking is unimplemented, list it in productionNeeds with retained-word evidence and an existing fallback scene. Do not simulate or silently omit it. Design/sound/color execution remains with the corresponding components and role contracts.
 
 Declare only observations actually available in the request. Transcript-only analysis cannot establish facial expression, gesture, intonation or a successful listening/viewing review. Human-authored source face bounds and reference beat notes do not mean you watched either video. Record these limitations. Self-review identifies risks and concrete mitigations; it is not final QC approval.
