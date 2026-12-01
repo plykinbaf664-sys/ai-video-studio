@@ -16,7 +16,9 @@ Premium meaning-driven talking-head montage. The speaker and spoken thought rema
 - [x] Compile exact retained words to new output-frame timing after cuts; reject gaps/cross-clips, partial, duplicated, overly long and overlapping spans.
 - [x] Remotion renders `hero` and `emphasis` through one current speech layer, leaving historic jobs unchanged without accents.
 - [x] Dedicated no-dependency Node tests, and CI commands.
-- [x] Run npm ci + TypeScript/ESLint on clean checkout (passed in CI 46555953164).\n- [ ] Run full `npm test` on a provisioned workstation: clean checkout lacks untracked `public/generated/*` and `.venv-transcribe`.\n- [ ] Re-run clean-checkout focused CI after workflow split.
+- [x] Run npm ci + TypeScript/ESLint on clean checkout (passed in CI 46555953164).
+- [ ] Run full `npm test` on a provisioned workstation: clean checkout lacks untracked `public/generated/*` and `.venv-transcribe`.
+- [ ] Re-run clean-checkout focused CI after workflow split.
 - [ ] Render and review an actual accent-enabled 1080x1920 MP4 with face/safe/caption/audio verification.
 
 ### M2 — semantic intent / shot planning (not implemented)
@@ -43,4 +45,4 @@ Premium meaning-driven talking-head montage. The speaker and spoken thought rema
 M1 is opt-in. Remove the `speechAccents` field and the old renderer path remains unchanged; no old jobs, source footage or private assets are touched. This branch is **not** a production claim of autonomous 3D, generated B-roll, face tracking or final artistic quality.
 
 ## Verification
-`node --experimental-strip-types --test tests/speech-accents.test.mjs` (Node 22 local isolation); Node 24 CI `npm ci && npm run lint && npm test && npm run context:check`. The current container cannot resolve github.com/npm, so no claimed complete local repo test or MP4 render. Require CI evidence before a stable merge.
+`node --experimental-strip-types --test tests/speech-accents.test.mjs` (Node 22 local isolation); Node 24 clean-checkout CI `npm ci && npm run lint && node --test tests/speech-accents.test.mjs` plus new documentation path checks. Full `npm test` and `npm run context:check` need local-only generated media, Python and archives. The current container cannot resolve github.com/npm, so no claimed complete local repo test or MP4 render. Require CI evidence before a stable merge.
