@@ -18,7 +18,10 @@ jobs:
       - run: npm ci
       - name: Types and lint
         run: npm run lint
-      - name: Speech and timeline regressions
-        run: npm test
+      - name: Kinetic speech tests available from clean checkout
+        run: node --test tests/speech-accents.test.mjs
       - name: Project context contracts
         run: npm run context:check
+      # The full npm test suite requires untracked public/generated/* media and
+      # the local .venv-transcribe Python setup. It must run on a provisioned
+      # editorial workstation before final release; never mark it CI-passed.
