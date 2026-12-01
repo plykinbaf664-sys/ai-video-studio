@@ -16,7 +16,7 @@ Premium meaning-driven talking-head montage. The speaker and spoken thought rema
 - [x] Compile exact retained words to new output-frame timing after cuts; reject gaps/cross-clips, partial, duplicated, overly long and overlapping spans.
 - [x] Remotion renders `hero` and `emphasis` through one current speech layer, leaving historic jobs unchanged without accents.
 - [x] Dedicated no-dependency Node tests, and CI commands.
-- [ ] Run full repo lint/test/context check on a dependency-installed runner and fix failures.
+- [x] Run npm ci + TypeScript/ESLint on clean checkout (passed in CI 46555953164).\n- [ ] Run full `npm test` on a provisioned workstation: clean checkout lacks untracked `public/generated/*` and `.venv-transcribe`.\n- [ ] Re-run clean-checkout focused CI after workflow split.
 - [ ] Render and review an actual accent-enabled 1080x1920 MP4 with face/safe/caption/audio verification.
 
 ### M2 — semantic intent / shot planning (not implemented)
