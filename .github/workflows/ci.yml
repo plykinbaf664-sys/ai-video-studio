@@ -18,11 +18,8 @@ jobs:
       - run: npm ci
       - name: Types and lint
         run: npm run lint
-      - name: Kinetic speech tests available from clean checkout
-        run: node --test tests/speech-accents.test.mjs
-      - name: New context paths exist in checkout
-        run: test -f docs/SEMANTIC_MOTION_VNEXT.md && test -f .agent/plans/0020-semantic-motion.md
-      # Full npm test requires untracked public/generated/* and .venv-transcribe.
-      # Full context:check requires archives/personal-design-kit-v1 in local workspace.
-      # Those local-only suites remain mandatory workstation release gates.
-      # Do not mark the entire suite as CI-passed.
+      - name: Portable editing tests
+        run: npm run test:portable
+      - name: Repository context and command paths
+        run: npm run context:check
+      # Source-bound workstation suites use separately supplied local media and Python.

@@ -52,3 +52,9 @@ Visual Understanding0016: `npm test` включает10 отдельных visio
 `npm run test:color` — локальные численные регрессии SDR shoulder. `npm run color:review` — три пары/тройки source/002/003 с хешами job/source/grade; после любой правки цвета повторить. `npm run prepare:photos` → `npm run color:review` → `npm run preview:photos` → просмотр → `npm run render:photos`; AI_VIDEO_SOFTWARE_GL=1. Рендер и ASR последовательно на 8GB. При смене цвета baseReuseJobId не использовать: нужен новый кэш из оригинала. Проверка выдачи отвергает устаревшее сравнение цвета. Финальные кадры включают обе стороны каждой акцентной склейки.
 
 Для восстановления после обрыва чата текущий длительный экспорт может работать отдельным скрытым процессом: PID и пути логов сохраняются в .cache/jobs/<id>/render-process.json, stdout/stderr рядом. Проверять PID вместе с CommandLine и логом, не запускать второй renderer вслепую. После завершённого захвата render-inputs.json позволяет существующий --qc-only с проверкой всех входов/хеша pending MP4. PID/прогресс не заменяют validation/final-report и просмотр финальных кадров.
+
+## Clean checkout
+
+Run npm run lint, npm run test:portable, and npm run context:check. Portable editing tests exercise caption accents, authored motion, diagram evidence, and native range invariants using synthetic data. They require no personal source media.
+
+Use a configured workstation for a full render and source-bound integration checks. Local sources, artifacts, generated media, checkout-specific assets, and the transcription environment are needed for those checks.

@@ -10,19 +10,19 @@
   },
   "private": true,
   "dependencies": {
-    "@remotion/captions": "4.0.537",
-    "@remotion/cli": "4.0.537",
-    "@remotion/effects": "4.0.537",
-    "@remotion/fonts": "4.0.537",
-    "@remotion/media": "4.0.537",
+    "@remotion/captions": "4.0.541",
+    "@remotion/cli": "4.0.541",
+    "@remotion/effects": "4.0.541",
+    "@remotion/fonts": "4.0.541",
+    "@remotion/media": "4.0.541",
     "ajv": "8.20.0",
-    "mediabunny": "1.61.6",
+    "mediabunny": "1.64.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
-    "remotion": "4.0.537"
+    "remotion": "4.0.541"
   },
   "devDependencies": {
-    "@remotion/eslint-config-flat": "4.0.537",
+    "@remotion/eslint-config-flat": "4.0.541",
     "@types/react": "19.2.7",
     "@types/web": "0.0.166",
     "eslint": "10.12.0",
@@ -103,7 +103,13 @@
     "preview:context": "node scripts/preview-editorial-job.mjs --job context-domestic-001",
     "render:context": "node scripts/render-editorial-job.mjs --job context-domestic-001",
     "color:review": ".venv-transcribe\\Scripts\\python.exe scripts/review-editorial-color.py --job context-domestic-003",
-    "test:color": ".venv-transcribe\\Scripts\\python.exe tests/editorial-grade.test.py"
+    "test:color": ".venv-transcribe\\Scripts\\python.exe tests/editorial-grade.test.py",
+    "prepare:editorial": "node scripts/prepare-editorial-job.mjs",
+    "preview:editorial": "node scripts/preview-editorial-job.mjs",
+    "verify:incoming": "node scripts/verify-incoming-film.mjs",
+    "preview:motion": "node scripts/preview-meaning-motion.mjs",
+    "review:pages": "node scripts/review-contact-pages.mjs",
+    "test:portable": "node --test tests/speech-accents.test.mjs tests/meaning-motion.test.mjs tests/explainer-plan.test.mjs tests/native-range-atoms.test.mjs"
   },
   "allowScripts": {
     "esbuild": false

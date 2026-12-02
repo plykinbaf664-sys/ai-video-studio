@@ -5,6 +5,10 @@ import {auditCaptionTimeline} from './speech-integrity.ts';
 import {auditSpeechPacing} from './pacing.ts';
 import {activeVisual,validateVisualPlan} from './visual-plan.ts';
 import type {VisualPlan} from './visual-plan.ts';
+import {activeExplainer,validateExplainerPlan} from './explainer-plan.ts';
+import type {ExplainerPlan} from './explainer-plan.ts';
+import {validateSoundDesign} from './sound-design.ts';
+import type {SoundDesign} from './sound-design.ts';
 import {compileSpeechAccents} from './speech-accents.ts';
 import type {SpeechAccentSpec} from './speech-accents.ts';
 
@@ -21,15 +25,20 @@ export type EditorialPreset={
 };
 export type EditorialJob={
  version:number;id:string;presetId:string;sourceSha256:string;transcriptFile:string;
+ sourceFile?:string;presetFile?:string;
+ sourceVideoOffsetFrames?:number;
+ originalSource?:{file:string;sha256:string;manifestFile:string;asrFile:string};
  compositionId?:string;baseReuseJobId?:string;pacing?:{maximumGapMs:number;policy:string};
- source:{width:number;height:number;face:Rect;verificationRoi:Rect};
+ source:{width:number;height:number;face:Rect;verificationRoi:Rect;protectedRects?:Rect[]};
  cuts:{id:string;start:number;end:number;purpose:string}[];
- scenes:{from:number;kind:SceneKind;purpose:string;reference:string;quotes?:{startMs:number;endMs:number}[];viewport?:Rect&{sourceY:number;zoom:number};presenterFraming?:{role:'accent-close';authority:'user-request-2026-10-25';crop:'lower-body-and-tablet';sourceStartMs:number;sourceEndMs:number;reason:string}}[];
+ scenes:{from:number;kind:SceneKind;purpose:string;reference:string;captionY?:number;captionBand?:Rect;quotes?:{startMs:number;endMs:number}[];viewport?:Rect&{sourceY:number;zoom:number};presenterFraming?:{role:'accent-close';authority:'user-request-2026-10-25';crop:'lower-body-and-tablet';sourceStartMs:number;sourceEndMs:number;reason:string}}[];
  viewports:Record<SceneKind,Rect&{sourceY:number;zoom:number}>;
  refinements:{text:string;sourceStartMs:number;correctedStartMs?:number;correctedEndMs?:number;evidence:string}[];
- music:{assetId:string;sourceStartSeconds:number;targetDbFS:number;fadeInSeconds:number;fadeOutSeconds:number};
+ music:{assetId:string;sourceStartSeconds:number;targetDbFS:number;fadeInSeconds:number;fadeOutSeconds:number;wordAnalysisMinimumMs?:number};
  color:Record<string,unknown>;
  visualPlan?:VisualPlan;
+ soundDesign?:SoundDesign;
+ explainerPlan?:ExplainerPlan;
  speechAccents?:SpeechAccentSpec[];
  visualUnderstanding?:{runId:string;analysisSha256:string;sourceSha256:string;segments:{from:number;until:number;unitId:string;frameIds:string[];confidence:number;protectedRects:Rect[]}[]};
 };
@@ -46,14 +55,14 @@ export const validatePreset=(p:EditorialPreset)=>{
 };
 export const jobViewport=(job:EditorialJob,frame:number)=>{
  const scene=[...job.scenes].reverse().find(s=>s.from<=frame);check(scene,'no scene at frame');
- return {...(scene!.viewport??job.viewports[scene!.kind]),visible:activeVisual(job.visualPlan,frame)?.layout!=='cutaway'};
+ return {...(scene!.viewport??job.viewports[scene!.kind]),visible:activeVisual(job.visualPlan,frame)?.layout!=='cutaway'&&activeExplainer(job.explainerPlan,frame)?.layout!=='cutaway'};
 };
 export const protectedSourceRects=(job:EditorialJob,frame:number):Rect[]=>{
  const scene=[...job.scenes].reverse().find(s=>s.from<=frame);
  const observed=job.visualUnderstanding?.segments.find(s=>frame>=s.from&&frame<s.until)?.protectedRects??[];
  // Explicit editorial close-ups retain the face, microphone and upper hand.
  // Sparse vision observations remain unchanged; only the declared lower-body crop differs.
- return [job.source.face,...(scene?.presenterFraming?observed.filter(r=>r.y+r.height<=job.source.face.y+job.source.face.height+128):observed)];
+ return [job.source.face,...(job.source.protectedRects??[]),...(scene?.presenterFraming?observed.filter(r=>r.y+r.height<=job.source.face.y+job.source.face.height+128):observed)];
 };
 export const jobImage=(job:EditorialJob,frame:number)=>{
  const v=jobViewport(job,frame),scale=v.width/job.source.width*v.zoom;
@@ -65,6 +74,10 @@ export const compileEditorialJob=(job:EditorialJob,preset:EditorialPreset,prior:
  check(job.sourceSha256===prior.plan.source.sha256&&prior.transcript.sourceSha256===job.sourceSha256,'source/transcript hash mismatch');
  check(job.source.width>0&&job.source.height>0&&job.music.fadeInSeconds>0&&job.music.fadeOutSeconds>0,'invalid media metadata');
  check(job.transcriptFile.startsWith('public/generated/')&&!job.transcriptFile.includes('..'),'unsafe transcript path');
+ if(job.sourceFile)check(/^public\/generated\/sources\/[a-z0-9-]+\/source\.mp4$/.test(job.sourceFile),'unsafe job source path');
+ if(job.presetFile)check(/^style-presets\/jobs\/[a-z0-9-]+\.json$/.test(job.presetFile),'unsafe job preset path');
+ if(job.sourceVideoOffsetFrames!==undefined)check(Boolean(job.originalSource)&&Number.isInteger(job.sourceVideoOffsetFrames)&&Math.abs(job.sourceVideoOffsetFrames)<=3,'unbounded source video clock compensation');
+ if(job.originalSource)check(Boolean(job.sourceFile)&&/^inbox\/.+\.(mov|mp4)$/i.test(job.originalSource.file)&&!job.originalSource.file.includes('..')&&!job.originalSource.file.includes('\\')&&/^[a-f0-9]{64}$/.test(job.originalSource.sha256)&&[job.originalSource.manifestFile,job.originalSource.asrFile].every(p=>p.startsWith('artifacts/')&&!p.includes('..')&&!p.includes('\\')),'unsafe original source evidence');
  const transcript=structuredClone(prior.transcript);
  for(const r of job.refinements){
   const word=transcript.captions.find(w=>w.text.trim()===r.text&&w.startMs===r.sourceStartMs);
@@ -91,6 +104,9 @@ export const compileEditorialJob=(job:EditorialJob,preset:EditorialPreset,prior:
   const until=job.scenes[i+1]?.from??timeline.durationInFrames;
   check(Number.isInteger(s.from)&&s.from>=0&&(i===0?s.from===0:s.from>job.scenes[i-1].from)&&until-s.from>=preset.minimumSceneFrames,'overlapping/short scene');
   check(preset.scenes.includes(s.kind)&&s.purpose&&s.reference&&preset.referenceIds.some(id=>s.reference.startsWith(id+':')),'scene lacks rule/reference');
+  if(s.captionY!==undefined)check(Number.isFinite(s.captionY)&&s.captionY>=preset.safe.y&&s.captionY<=1550,'unsafe caption placement');
+  if(job.explainerPlan?.treatment&&(s.viewport??job.viewports[s.kind]).y>0)check(s.captionBand,'upper presenter scene requires a caption band');
+  if(s.captionBand){const b=s.captionBand,v=s.viewport??job.viewports[s.kind];check(Object.values(b).every(Number.isFinite)&&b.x>=preset.safe.x&&b.x+b.width<=preset.safe.x+preset.safe.width&&b.y>=preset.safe.y&&b.y+b.height<=preset.safe.y+preset.safe.height&&b.height>0&&b.width>0&&s.captionY!==undefined&&s.captionY>=b.y&&s.captionY<b.y+b.height&&v.y>0&&b.y+b.height<=v.y-24,'caption band intrudes into presenter or safe area');}
   if(s.presenterFraming){
    const a=s.presenterFraming,v=s.viewport??job.viewports[s.kind];
    check(a.role==='accent-close'&&a.authority==='user-request-2026-10-25'&&a.crop==='lower-body-and-tablet'&&Boolean(a.reason?.trim())&&s.kind==='full','invalid presenter close-up authority');
@@ -112,6 +128,8 @@ export const compileEditorialJob=(job:EditorialJob,preset:EditorialPreset,prior:
   return {...s,until,quotes};
  });
  if(job.visualPlan)validateVisualPlan(job.visualPlan,timeline.durationInFrames,preset.id,audit.provenance,job.scenes.map(s=>s.from),scenes.filter(s=>s.presenterFraming).map(s=>s.from));
+ if(job.soundDesign)validateSoundDesign(job.soundDesign,timeline.durationInFrames,job.visualPlan);
+ if(job.explainerPlan){check(!job.visualPlan,'two competing graphic plans');validateExplainerPlan(job.explainerPlan,timeline.durationInFrames,audit.provenance,job.scenes.map(s=>s.from),preset.captions.tailMs);}
  for(let f=0;f<timeline.durationInFrames;f++){
   const v=jobViewport(job,f),image=jobImage(job,f);
   check([v.x,v.y,v.width,v.height,v.sourceY,v.zoom].every(Number.isFinite)&&v.width>0&&v.height>0&&v.zoom>=1,'invalid viewport');
@@ -122,9 +140,9 @@ export const compileEditorialJob=(job:EditorialJob,preset:EditorialPreset,prior:
  return {job,preset,plan,transcript,timeline,outputCaptions,scenes,speechAccents,...audit};
 };
 export type CompiledEditorialJob=ReturnType<typeof compileEditorialJob>;
-export const editorialCues=(captions:Caption[],preset:EditorialPreset,durationMs:number)=>{
+export const editorialCues=(captions:Caption[],preset:EditorialPreset,durationMs:number,joinHyphens=false,boundariesMs:number[]=[])=>{
  const groups:Caption[][]=[];let current:Caption[]=[];
  const flush=()=>{if(current.length)groups.push(current);current=[];};
- for(const word of captions){const previous=current[current.length-1];if(previous&&(word.startMs-previous.endMs>preset.captions.splitGapMs||current.length>=preset.captions.maximumWords||[...current,word].map(w=>w.text.trim()).join(' ').length>preset.captions.maximumCharacters))flush();current.push(word);if(/[.!?]$/.test(word.text.trim())||word.pageBreakAfter)flush();}flush();
- return groups.map((words,i)=>({text:words.map(w=>w.text.trim()).join(' '),words,startMs:words[0].startMs,endMs:Math.min(words[words.length-1].endMs+preset.captions.tailMs,groups[i+1]?.[0].startMs??durationMs,durationMs)}));
+ for(const word of captions){const previous=current[current.length-1];if(previous&&boundariesMs.some(t=>t>previous.startMs&&t<=word.startMs+.01))flush();else if(previous&&!(joinHyphens&&/^-[\p{L}\p{N}]/u.test(word.text.trim()))&&(word.startMs-previous.endMs>preset.captions.splitGapMs||current.length>=preset.captions.maximumWords||[...current,word].map(w=>w.text.trim()).join(' ').length>preset.captions.maximumCharacters))flush();current.push(word);if(/[.!?]$/.test(word.text.trim())||word.pageBreakAfter)flush();}flush();
+ return groups.map((words,i)=>({text:words.map(w=>w.text.trim()).join(' '),words,startMs:words[0].startMs,endMs:Math.min(words[words.length-1].endMs+preset.captions.tailMs,groups[i+1]?.[0].startMs??durationMs,durationMs,...boundariesMs.filter(t=>t>words[words.length-1].startMs))}));
 };

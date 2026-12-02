@@ -26,3 +26,5 @@
 
 ## Минимальные механические ограничения при разработке
 Schema validation для edit plan и style preset; manifest активов с правами; путь только внутри разрешённых директорий; smoke-тест аудио/видео, проверка диапазонов timeline; чек-лист ручного просмотра — как тестовые требования, а не утверждения о наличии тестов.
+
+Keep source-specific job manifests and transcript-derived test fixtures local when they contain words, source timing, or private provenance. Use synthetic speech and media fixtures in the repository. Check both outgoing commits and the candidate tree before publishing local project changes.

@@ -1,0 +1,11 @@
+import {fingerprint} from './media.mjs';
+export const rendererBindingFiles=['src/design/scenes/EditorialStory.tsx','src/design/scenes/SceneLibrary.tsx','src/design/scenes/ContextExplainer.tsx','src/design/scenes/ContextExplainerV2.tsx','src/design/scenes/SignalInfographics.tsx','src/design/scenes/VisualComponents.tsx','src/design/editorial/SpeechTypography.tsx','src/director/editorial-job.ts','src/director/caption-safe-band.ts','src/director/explainer-plan.ts','src/director/visual-plan.ts'];
+rendererBindingFiles.push('src/design/scenes/EvidenceDesk.tsx');
+rendererBindingFiles.push('src/design/scenes/ProcessDecisionVisual.tsx');
+rendererBindingFiles.push('src/design/scenes/LiveStoryVisual.tsx');
+rendererBindingFiles.push('src/design/scenes/EssayVisual.tsx');
+rendererBindingFiles.push('src/design/scenes/MeaningMotion.tsx','src/director/meaning-motion.ts');
+rendererBindingFiles.push('scripts/lib/render-live-story.mjs','scripts/compose-live-story.py');
+rendererBindingFiles.push('src/director/sound-design.ts','scripts/lib/story-sound.mjs','scripts/prepare-story-sound.py');
+rendererBindingFiles.push('src/design/scenes/KineticSpeechCaption.tsx','src/director/speech-accents.ts');
+export const rendererBindings=async()=>Object.fromEntries(await Promise.all(rendererBindingFiles.map(async file=>[file,await fingerprint(file)])));

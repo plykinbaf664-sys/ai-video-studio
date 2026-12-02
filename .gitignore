@@ -26,3 +26,14 @@ assets/library/*
 
 # Private imported kits and historical audiovisual materials
 archives/
+
+# Private incoming originals; keep only the intake guide in Git.
+inbox/*
+!inbox/README.md
+__pycache__/
+*.py[cod]
+*.tmp
+*.mp4
+*.MP4
+*.mov
+*.MOV

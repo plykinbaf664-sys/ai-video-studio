@@ -2,6 +2,11 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {openBrowser} from '@remotion/renderer';
 export const contactSheet=async({output,title,items,columns=3,width=320})=>{
  const height=Math.round(width*16/9),figures=[];
+ // Software-GL screenshots can wrap their backing surface beyond8192px.
+ // Keep the overview inside that limit; use small review pages for reading.
+ const maxRows=Math.max(1,Math.floor((7600-90)/(height+42)));
+ columns=Math.max(columns,Math.ceil(items.length/maxRows));
+ if(columns*(width+10)+38>7600)throw Error('Contact sheet exceeds safe raster bounds; generate review pages');
  for(const item of items)figures.push(`<figure><img src="data:image/png;base64,${(await readFile(item.file)).toString('base64')}"><figcaption>${item.label}</figcaption></figure>`);
  const browser=await openBrowser('chrome',{browserExecutable:'C:/Program Files/Google/Chrome/Application/chrome.exe',chromiumOptions:process.env.AI_VIDEO_SOFTWARE_GL==='1'?{gl:'swangle'}:{}});
  try{

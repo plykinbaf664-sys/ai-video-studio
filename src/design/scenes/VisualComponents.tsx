@@ -2,6 +2,9 @@ import {CanvasImage,interpolate,staticFile,useCurrentFrame} from 'remotion';
 import {photoGeometry} from '../../director/visual-plan';
 import type {DiagramNode,VisualAsset,VisualBeat} from '../../director/visual-plan';
 import type {EditorialPreset} from '../../director/editorial-job';
+import {LiveStoryVisual} from './LiveStoryVisual';
+import {EssayVisual} from './EssayVisual';
+import {MeaningMotion} from './MeaningMotion';
 
 /** Three reusable, frame-driven compositions; the words and relations are data. */
 export const Diagram:React.FC<{template:'process'|'comparison'|'system';nodes:DiagramNode[];edges:{from:string;to:string}[];preset:EditorialPreset;width?:number;height?:number}>=({template,nodes,edges,preset:p,width=804,height=360})=>{
@@ -18,6 +21,9 @@ export const Diagram:React.FC<{template:'process'|'comparison'|'system';nodes:Di
 
 export const ContextVisual:React.FC<{beat:VisualBeat;asset:VisualAsset;preset:EditorialPreset}>=({beat,asset,preset:p})=>{
  const frame=useCurrentFrame(),cutaway=beat.layout==='cutaway',top=cutaway?320:150,height=cutaway?900:380;
+ if(beat.presentation==='essay-board')return <EssayVisual beat={beat}/>;
+ if(beat.presentation==='meaning-motion')return <MeaningMotion beat={beat}/>;
+ if(beat.presentation==='story-photo'||beat.presentation==='prompt-draft'||beat.presentation==='reaction-meme')return <LiveStoryVisual beat={beat} asset={asset}/>;
  if(beat.presentation==='family-photo'){
   const g=photoGeometry(beat,p.safe);
   return <div data-context-visual={beat.id} data-asset-id={asset.id} data-photo-presentation={beat.layout} style={{position:'absolute',inset:0,pointerEvents:'none'}}>

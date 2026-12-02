@@ -19,3 +19,11 @@
 При добавлении материала зарегистрировать его в соответствующем существующем каталоге, при добавлении подсистемы — обновить владельца/поток в ARCHITECTURE/SYSTEM_MAP и маршрут здесь. Новую команду внести в package.json и VERIFICATION, долговечное решение — в DECISIONS. Текущее исполнение и проверки вести в ExecPlan; не переносить весь журнал в AGENTS.md. Служебное происхождение фото остаётся в библиотеке/отчётах, без экранной надписи.
 
 Быстрый поиск: `rg -n "presenterFraming" src scripts tests`; `rg -n "context-domestic-003|0019" docs .agent package.json`; `npm run library:find -- --domain domestic --aesthetic photographic`. `npm run context:check` проверяет зарегистрированные пути и локальные Markdown-ссылки этого индекса.
+
+## Authored editorial workflows
+
+- [Incoming film workflow](INCOMING_FILM_WORKFLOW.md)
+- [Meaning motion](MEANING_MOTION.md)
+- [Editing language](EDITING_LANGUAGE.md)
+- [Agent orchestration](AGENT_ORCHESTRATION.md)
+- [Optional editor skills](OPTIONAL_SKILLS.md)

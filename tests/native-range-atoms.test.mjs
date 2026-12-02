@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {patchNativeRangeAtoms} from '../scripts/lib/native-range-finish.mjs';
+const atom=(type,data)=>{const h=Buffer.alloc(8);h.writeUInt32BE(data.length+8);h.write(type,4);return Buffer.concat([h,data]);};
+const avc=Buffer.from([1,100,0,40,255,225,0,3,103,128,16]),colr=Buffer.from('6e636c7800010001000100','hex');
+const original=Buffer.concat([atom('avcC',avc),atom('colr',colr),atom('mdat',Buffer.from('pictures,audio,packet-clocks'))]);
+const correctedAvc=Buffer.from(avc);correctedAvc[9]^=16;const correctedColr=Buffer.from(colr);correctedColr[10]=128;
+const remuxed=Buffer.concat([atom('avcC',correctedAvc),atom('colr',correctedColr),atom('mdat',Buffer.from('remuxed clocks may have rounded'))]);
+test('range flags preserve every original byte outside equal-size metadata atoms',()=>{const actual=patchNativeRangeAtoms(original,remuxed);assert.equal(actual.length,original.length);const diffs=[...actual.keys()].filter(i=>actual[i]!==original[i]);assert.deepEqual(diffs,[17,37]);assert.ok(actual.subarray(38).equals(original.subarray(38)));});
+test('range transplant rejects multiple VUI bit changes and ambiguous atoms',()=>{const changed=Buffer.from(remuxed);changed[16]^=3;assert.throws(()=>patchNativeRangeAtoms(original,changed),/exactly one/);assert.throws(()=>patchNativeRangeAtoms(Buffer.concat([original,atom('avcC',avc)]),remuxed),/unambiguous/);});

@@ -1,0 +1,19 @@
+import {readFile,writeFile,copyFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {loadJob} from './editorial-job.mjs';
+import {fingerprint} from './media.mjs';
+export const storySoundEvidence=async(ctx,{prepareParent=false}={})=>{
+ const p=ctx.job.soundDesign;if(!p)return null;
+ const read=async f=>JSON.parse(await readFile(f,'utf8')),parent=await loadJob(p.referenceJobId),r=await read(`${ctx.report}/sound-design.json`),catalog=await read('assets/catalog.json');
+ if(r.status!=='passed-approved-stems-plus-declared-foley'||r.jobSha256!==ctx.jobSha256||JSON.stringify(r.events)!==JSON.stringify(p.events)||JSON.stringify(r.assets)!==JSON.stringify(p.assets))throw Error('Stale sound design');
+ for(const name of Object.keys(r.hashes))if(await fingerprint(`${ctx.folder}/${name}`)!==r.hashes[name])throw Error(`Changed declared audio ${name}`);
+ for(const field of ['timeline','outputCaptions','provenance'])if(JSON.stringify(ctx.compiled[field])!==JSON.stringify(parent.compiled[field]))throw Error('Sound revision changed source words/clock');
+ if(JSON.stringify(ctx.job.music)!==JSON.stringify(parent.job.music))throw Error('Approved music settings changed');
+ const hashes={};for(const name of ['footage.mp4','continuous.voice.wav','continuous.bed.wav']){const hash=await fingerprint(`${ctx.folder}/${name}`);if(hash!==await fingerprint(`${parent.folder}/${name}`))throw Error(`Approved stem/source differs: ${name}`);hashes[name]=hash;}
+ if(r.hashes['approved.mix.wav']!==await fingerprint(`${parent.folder}/continuous.mix.wav`))throw Error('Approved mix changed before effects');
+ for(const a of p.assets){const entry=catalog.items.find(x=>x.id===a.id);if(!entry||entry.kind!=='audio'||entry.sha256!==a.sha256||await fingerprint(entry.path)!==a.sha256)throw Error('Foley asset changed');const proof=await read(entry.license.file);if(proof.assetSha256!==a.sha256||!proof.review?.noVoiceOrMusic||proof.rights!=='project-original')throw Error('Foley contains unverified content');}
+ const proof=await read(`${parent.report}/original-frames.json`),times=ctx.compiled.timeline.clips.flatMap(c=>Array.from({length:c.durationInFrames},(_,i)=>(c.sourceStartFrame+i)/30));
+ if(proof.status!=='passed'||proof.baseSha256!==hashes['footage.mp4']||proof.originalSha256!==ctx.job.originalSource.sha256||proof.normalizedSha256!==ctx.job.sourceSha256||JSON.stringify(proof.sourceRoi)!==JSON.stringify(ctx.job.source.verificationRoi)||proof.frames.length!==times.length||proof.frames.some((f,i)=>Math.abs(f.sourceSeconds-times[i])>1e-7))throw Error('Parent raw proof differs');
+ if(prepareParent){await copyFile(`${parent.report}/original-frames.json`,`${ctx.report}/original-frames.json`);await writeFile(`${ctx.report}/parent-identity.json`,JSON.stringify({status:'passed-identical-source-voice-bed-plus-declared-effects',parentJobId:parent.id,jobId:ctx.id,jobSha256:ctx.jobSha256,frames:times.length,words:ctx.compiled.outputCaptions.length,hashes,approvedMixSha256:r.hashes['approved.mix.wav'],effectsSha256:r.hashes['continuous.effects.wav'],mixSha256:r.hashes['continuous.mix.wav'],parentRawProof:{file:`${parent.report}/original-frames.json`,sha256:await fingerprint(`${parent.report}/original-frames.json`)},orderedSourceTimesSha256:createHash('sha256').update(JSON.stringify(times)).digest('hex'),method:'Existing every-frame raw proof reused only after exact source/cache/ROI/ordered PTS. Voice/bed unchanged; final mix explicitly adds independent Foley, not claimed identical.'},null,2)+'\n');}
+ return {file:`${ctx.report}/sound-design.json`,sha256:await fingerprint(`${ctx.report}/sound-design.json`),effectsFile:`${ctx.folder}/continuous.effects.wav`,effectsSha256:r.hashes['continuous.effects.wav'],approvedMixSha256:r.hashes['approved.mix.wav'],referenceJobId:parent.id,minimumVoiceAboveCombinedBackgroundDb:r.minimumVoiceAboveCombinedBackgroundDb};
+};

@@ -166,7 +166,14 @@ export const compileDirectorResponse = (
       status: 'plan-validated-media-unreviewed' as const};
   });
   // Titles, explanations, labels or colour changes do not establish a different treatment.
-  const signature = (c: typeof candidates[number]) => JSON.stringify({cuts: c.job.cuts.map(u => [u.start, u.end]), scenes: c.job.scenes.map(s => [s.kind, s.quotes]),visuals:c.job.visualPlan?.beats.map(b=>[b.assetId,b.intent,b.from,b.until,b.nodes,b.edges]),speechAccents:c.job.speechAccents});
+  const signature = (c: typeof candidates[number]) => JSON.stringify({
+    cuts: c.job.cuts.map(u => [u.start, u.end]),
+    scenes: c.job.scenes.map(s => [s.kind, s.quotes]),
+    visuals: c.job.visualPlan?.beats.map(b => [b.assetId,b.intent,b.from,b.until,b.nodes,b.edges]),
+    speechAccents: [...(c.job.speechAccents ?? [])]
+      .sort((a,b) => a.sourceStartMs-b.sourceStartMs || a.sourceEndMs-b.sourceEndMs || a.mode.localeCompare(b.mode))
+      .map(a => [a.sourceStartMs,a.sourceEndMs,a.mode]),
+  });
   requireValue(signature(candidates[0]) !== signature(candidates[1]), 'treatments have identical editing direction');
   requireValue(candidates.some(c => c.treatment.id === response.recommendation.treatmentId), 'unknown recommended treatment');
   return {status: 'plan-validated-media-unreviewed' as const, candidates, recommendation: response.recommendation};

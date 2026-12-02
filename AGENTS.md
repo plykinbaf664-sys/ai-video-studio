@@ -66,3 +66,9 @@
 
 ## Завершение
 Сообщить фактические изменения, реально выполненные команды, подтверждённые пути MP4/отчёта/кадров, что проверено и что остаётся оценкой/неопределённостью. Художественные выводы не подменять ASR/метаданными. Сложную межмодульную работу вести в ExecPlan.
+
+## Authored editorial workflows
+
+See [Meaning motion](docs/MEANING_MOTION.md), the [incoming film workflow](docs/INCOMING_FILM_WORKFLOW.md), and the [editing language](docs/EDITING_LANGUAGE.md). Use [agent orchestration](docs/AGENT_ORCHESTRATION.md) for substantial work.
+
+Run npm run lint, npm run test:portable, and npm run context:check for repository checks. Source-bound production runs additionally need local media, prepared jobs, and rights records.

@@ -33,3 +33,5 @@ export const compileSpeechAccents=(specs:SpeechAccentSpec[]|undefined,words:Reta
  return compiled;
 };
 export const activeSpeechAccent=(accents:CompiledSpeechAccent[],frame:number)=>accents.find(a=>frame>=a.fromFrame&&frame<a.untilFrame);
+export const speechAccentContains=(accent:CompiledSpeechAccent,word:{startMs:number;endMs:number})=>
+ accent.tokens.some(token=>token.startMs===word.startMs&&token.endMs===word.endMs);

@@ -67,9 +67,9 @@ const ratio = (value) => {
   return b ? a / b : null;
 };
 
-export const inspectSource = async () => {
-  const info = await requireFile(sourcePath);
-  const raw = probe(sourcePath);
+export const inspectSource = async (file = sourcePath) => {
+  const info = await requireFile(file);
+  const raw = probe(file);
   const video = raw.streams.find(
     (s) => s.codec_type === "video" && !s.disposition?.attached_pic,
   );
@@ -80,7 +80,7 @@ export const inspectSource = async () => {
   // Use the same parser as calculateMetadata, avoiding rounded container duration.
   const input = new Input({
     formats: ALL_FORMATS,
-    source: new FilePathSource(sourcePath),
+    source: new FilePathSource(file),
   });
   let width, height, rotation, durationInSeconds;
   try {
@@ -96,9 +96,9 @@ export const inspectSource = async () => {
     input.dispose();
   }
   return {
-    file: sourcePath,
+    file,
     bytes: info.size,
-    sha256: await fingerprint(sourcePath),
+    sha256: await fingerprint(file),
     width,
     height,
     codedWidth: video.width,
@@ -211,7 +211,7 @@ export const verifyVideo = async (file, source, options = {}) => {
     "-",
   ]);
   check(
-    (await fingerprint(sourcePath)) === source.sha256,
+    (await fingerprint(source.file)) === source.sha256,
     "исходник изменился во время обработки.",
   );
   return {

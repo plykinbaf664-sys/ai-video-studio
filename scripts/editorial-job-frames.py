@@ -6,6 +6,10 @@ folder=Path(a.report);validation=json.loads((folder/'validation.json').read_text
 if sha!=validation['technical']['sha256']:raise RuntimeError('Delivery changed before frame extraction')
 story=json.loads((folder/'storyboard.json').read_text(encoding='utf-8'));points=[s['frame'] for s in story['stills']];items=[]
 selection=json.loads((folder/'selection.json').read_text(encoding='utf-8'));words=selection['outputCaptions']
+# Inspect the actual first and last spoken words, not only a scene midpoint or
+# a subtitle-free padded tail. These are output-clock positions, not source PTS.
+if words:
+    points.extend(max(0,min(validation['technical']['frames']-1,round((w['startMs']+w['endMs'])*30/2000))) for w in (words[0],words[-1]))
 # Inspect the actual editorial face cut on both sides, not just its midpoint.
 for scene in selection['scenes']:
     if scene.get('presenterFraming'):

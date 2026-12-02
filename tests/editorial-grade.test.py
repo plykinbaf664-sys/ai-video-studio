@@ -4,6 +4,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 import numpy as np
 from lib.editorial_grade import grade_rgb
+from lib.music_windows import music_word_window
 
 class GradeTests(unittest.TestCase):
     def setUp(self):
@@ -21,5 +22,15 @@ class GradeTests(unittest.TestCase):
     def test_invalid_shoulders_fail(self):
         for knee,strength in [(0,.28),(1,.28),(.72,-1),(.72,.5)]:
             with self.assertRaises(ValueError):grade_rgb(np.ones((1,1,3),dtype=np.uint8),{**self.profile,'highlightShoulder':{'knee':knee,'strength':strength}})
+    def test_music_window_preserves_legacy_intervals_and_expands_tiny_asr_spans(self):
+        word={'startMs':500,'endMs':520}
+        self.assertEqual(music_word_window(word,48000,48000),(24000,24960))
+        start,end=music_word_window(word,48000,48000,160)
+        self.assertEqual(end-start,7680)
+        self.assertLess(start,24000);self.assertGreater(end,24960)
+    def test_music_window_keeps_full_width_at_audio_edges(self):
+        for word in [{'startMs':0,'endMs':1},{'startMs':999,'endMs':1000}]:
+            start,end=music_word_window(word,48000,48000,160)
+            self.assertGreaterEqual(start,0);self.assertLessEqual(end,48000);self.assertEqual(end-start,7680)
 
 if __name__=='__main__':unittest.main()
